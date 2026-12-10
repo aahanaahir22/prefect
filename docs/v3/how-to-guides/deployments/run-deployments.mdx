@@ -142,6 +142,25 @@ async def trigger_deployment():
 flow_run = asyncio.run(trigger_deployment())
 ```
 
+### Avoid duplicate runs when retrying a request
+
+If your application retries a request to start a flow run, pass the same `idempotency_key` on each attempt.
+For example, a webhook handler can use the event ID as part of the key so that a redelivery of the same event reuses the original run.
+
+{/* pmd-metadata: notest */}
+```python
+from prefect.deployments import run_deployment
+
+flow_run = run_deployment(
+    name="sync-customer/on-webhook",
+    parameters={"customer_id": 42},
+    idempotency_key="on-webhook:evt_12345",
+    timeout=0,
+)
+```
+
+Prefect checks the key across deployments of the same flow. If a run with that key still exists, Prefect returns it with its original parameters, even if it has already finished. Use a different key for a request that should start a new run. Include the deployment name in the key if separate deployments of the same flow should be able to handle the same event independently.
+
 ## Further reading
 
 - Learn about [deployment schedules](/v3/how-to-guides/deployments/create-schedules)
