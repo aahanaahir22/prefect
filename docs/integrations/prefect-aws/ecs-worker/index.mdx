@@ -136,6 +136,28 @@ For users who want full control over their ECS infrastructure setup:
 **[Deploy manually →](/integrations/prefect-aws/ecs-worker/manual-deployment)**
 Step-by-step guide for creating ECS clusters, task definitions, and configuring workers from scratch.
 
+### Run GPU workloads on EC2
+
+For GPU-backed flow runs, use a hybrid Amazon ECS work pool (`ecs`) and an ECS cluster backed by GPU-capable EC2 instances. The ECS push work pool uses Fargate, which does not support GPUs.
+
+Register an EC2-compatible task definition that requests a GPU for the flow run container. Follow the [Amazon ECS GPU task definition guide](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-gpu.html) for the container's `resourceRequirements` and the cluster's GPU instance setup.
+
+To use ECS cluster auto scaling, associate an Auto Scaling group capacity provider with the cluster. Set `cluster`, `task_definition_arn`, and `capacity_provider_strategy` in your ECS work pool or in the deployment's `work_pool.job_variables` in `prefect.yaml`:
+
+```yaml
+work_pool:
+  name: ecs-gpu-pool
+  job_variables:
+    cluster: gpu-cluster
+    task_definition_arn: arn:aws:ecs:us-east-1:123456789012:task-definition/prefect-gpu:1
+    capacity_provider_strategy:
+      - capacityProvider: gpu-ec2
+        weight: 1
+        base: 0
+```
+
+Replace the cluster, task definition ARN, and capacity provider with your AWS resource identifiers. With a nonempty strategy, the ECS worker sends `capacityProviderStrategy` and omits `launchType`, as required by the [ECS `RunTask` API](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RunTask.html). Selecting `EC2` as the launch type alone does not select an Auto Scaling group capacity provider.
+
 ## Prerequisites
 
 Before deploying ECS workers, ensure you have:
