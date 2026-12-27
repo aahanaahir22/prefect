@@ -923,6 +923,22 @@ Each time a step runs, the following actions take place in order:
 
 To update a deployment, make any desired changes to the `prefect.yaml` file, and run `prefect deploy`. Running just this command will prompt you to select a deployment interactively, or you may specify the deployment to update with `--name your-deployment`.
 
+### Copy changes from a deployed configuration
+
+If you change a deployment in the UI, update the corresponding entry in your local `prefect.yaml` before you deploy again. To see the values currently stored by the API, inspect the deployment using its flow and deployment names.
+
+```bash
+prefect deployment inspect "my-flow/my-deployment" --output json
+```
+
+Compare the output with your local deployment entry:
+
+- Copy `parameters` and `tags` into the corresponding YAML fields.
+- Map `work_pool_name`, `work_queue_name`, and `job_variables` to `work_pool.name`, `work_pool.work_queue_name`, and `work_pool.job_variables`.
+- For each schedule you want to keep in YAML, put the schedule definition (such as `cron` and `timezone`) directly in a `schedules` entry. Keep the entry's `active` value, `slug`, and any schedule-specific `parameters`.
+
+The inspect command returns the server's current configuration as JSON. It cannot recover local build and push steps, YAML anchors, or template expressions. Keep those definitions in your source file and copy only the settings you want to persist. Review the file before redeploying.
+
 ## Further reading
 
 Now that you are familiar with creating deployments, you can explore infrastructure options for running your deployments:
